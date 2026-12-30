@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/app_localizations.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/app_text_field.dart';
@@ -54,6 +55,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       body: SafeArea(
@@ -69,11 +71,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     const AppLogo(size: 100),
                     const SizedBox(height: 16),
-                    Text('Agri Robot', style: textTheme.headlineMedium),
+                    Text(l10n.appTitle, style: textTheme.headlineMedium),
                     const SizedBox(height: 32),
                     AppTextField(
                       controller: _emailController,
-                      label: 'Email',
+                      label: l10n.emailLabel,
                       icon: Icons.email_outlined,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
@@ -83,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 16),
                     AppTextField(
                       controller: _passwordController,
-                      label: 'Password',
+                      label: l10n.passwordLabel,
                       icon: Icons.lock_outline,
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
@@ -97,14 +99,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
                     PrimaryButton(
-                      label: 'Sign in',
+                      label: l10n.signIn,
                       loading: _loading,
                       onPressed: _submit,
                     ),
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: _loading ? null : () => context.go('/register'),
-                      child: const Text('Create account'),
+                      child: Text(l10n.createAccount),
                     ),
                     const SizedBox(height: 8),
                     const ServerUrlButton(),

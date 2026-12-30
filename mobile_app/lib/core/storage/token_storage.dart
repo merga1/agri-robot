@@ -8,6 +8,7 @@ class TokenStorage {
   static const _pushTokenKey = 'last_push_token';
   static const _pushPromptedKey = 'push_permission_prompted';
   static const _pushDeniedKey = 'push_permission_denied';
+  static const _localeCodeKey = 'app_locale_code';
 
   final FlutterSecureStorage _storage;
 
@@ -39,4 +40,9 @@ class TokenStorage {
 
   Future<bool> readPermissionDenied() async =>
       (await _storage.read(key: _pushDeniedKey)) == 'true';
+
+  Future<void> saveLocaleCode(String code) =>
+      _storage.write(key: _localeCodeKey, value: code);
+
+  Future<String?> readLocaleCode() => _storage.read(key: _localeCodeKey);
 }

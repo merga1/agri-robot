@@ -36,4 +36,15 @@ class AlertItem {
       acknowledged: json['acknowledged'] as bool? ?? false,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'device_id': deviceId,
+      'message': message,
+      'value': value,
+      'created_at': createdAt.toUtc().toIso8601String(),
+      'acknowledged': acknowledged,
+    };
+  }
 }

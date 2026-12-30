@@ -46,4 +46,21 @@ class Device {
       manualDrive: json['manual_drive'] as bool? ?? false,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'device_id': deviceId,
+      'name': name,
+      'kind': kind,
+      'field_name': fieldName,
+      'online': online,
+      'last_seen': lastSeen?.toUtc().toIso8601String(),
+      'lat': lat,
+      'lon': lon,
+      'base_lat': baseLat,
+      'base_lon': baseLon,
+      'manual_drive': manualDrive,
+    };
+  }
 }

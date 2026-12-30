@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/thresholds.dart';
+import '../../core/l10n/app_localizations.dart';
 import '../../core/live/live_service.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/providers.dart';
@@ -79,19 +80,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Future<void> _confirmLogout() async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out'),
-        content: const Text('Are you sure you want to sign out?'),
+        title: Text(l10n.logOut),
+        content: Text(l10n.logOutConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Log out'),
+            child: Text(l10n.logOut),
           ),
         ],
       ),
@@ -109,18 +111,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     });
 
     final devicesAsync = ref.watch(devicesProvider);
+    final cachedAt = ref.watch(dashboardCachedAtProvider);
     final unackedCount = ref.watch(unreadAlertCountProvider);
     final latestAlert = ref.watch(latestAlertProvider);
     final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Field'),
+        title: Text(l10n.myField),
         actions: [
           const ConnectionIndicator(),
           const SizedBox(width: 4),
           IconButton(
-            tooltip: 'Alerts',
+            tooltip: l10n.navAlerts,
             onPressed: () => context.go('/alerts'),
             icon: Badge(
               isLabelVisible: unackedCount > 0,
@@ -131,7 +135,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Add device',
+            tooltip: l10n.addDevice,
             icon: const Icon(Icons.add),
             onPressed: () => context.push('/devices/add'),
           ),
@@ -146,59 +150,69 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 context.push('/operations');
               } else if (value == 'notifications') {
                 context.push('/settings/notifications');
+              } else if (value == 'help') {
+                context.push('/help');
               } else if (value == 'settings') {
                 context.push('/settings');
               } else if (value == 'logout') {
                 _confirmLogout();
               }
             },
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'fields',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.layers_outlined),
-                  title: Text('Fields'),
+                  leading: const Icon(Icons.layers_outlined),
+                  title: Text(l10n.fields),
                 ),
               ),
               PopupMenuItem(
                 value: 'missions',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.route_outlined),
-                  title: Text('Missions'),
+                  leading: const Icon(Icons.route_outlined),
+                  title: Text(l10n.missions),
                 ),
               ),
               PopupMenuItem(
                 value: 'operations',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.history_outlined),
-                  title: Text('Operation Log'),
+                  leading: const Icon(Icons.history_outlined),
+                  title: Text(l10n.operationLog),
                 ),
               ),
               PopupMenuItem(
                 value: 'notifications',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.notifications_active_outlined),
-                  title: Text('Notifications'),
+                  leading: const Icon(Icons.notifications_active_outlined),
+                  title: Text(l10n.notifications),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'help',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.help_outline),
+                  title: Text(l10n.helpAndGuide),
                 ),
               ),
               PopupMenuItem(
                 value: 'settings',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.settings_outlined),
-                  title: Text('Settings'),
+                  leading: const Icon(Icons.settings_outlined),
+                  title: Text(l10n.settings),
                 ),
               ),
               PopupMenuItem(
                 value: 'logout',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.logout),
-                  title: Text('Log out'),
+                  leading: const Icon(Icons.logout),
+                  title: Text(l10n.logOut),
                 ),
               ),
             ],
@@ -208,7 +222,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       body: devicesAsync.when(
         loading: () => const _DashboardSkeleton(),
         error: (e, _) => ErrorState(
-          message: e is ApiException ? e.message : 'Unable to load your field devices.',
+          message: e is ApiException ? e.message : l10n.unableToLoadDevices,
           onRetry: _refreshAll,
         ),
         data: (devices) {
@@ -217,12 +231,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               onRefresh: _refreshAll,
               child: ListView(
                 children: [
+                  if (cachedAt != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: _CachedDataBanner(
+                        savedAt: cachedAt,
+                        onRetry: _refreshAll,
+                      ),
+                    ),
                   const SizedBox(height: 100),
                   EmptyState(
                     icon: Icons.sensors,
-                    title: 'No devices yet',
-                    subtitle: 'Add a soil node or agricultural robot to start monitoring your field.',
-                    actionLabel: 'Add device',
+                    title: l10n.noDevicesYet,
+                    subtitle: l10n.noDevicesSubtitle,
+                    actionLabel: l10n.addDevice,
                     onAction: () => context.push('/devices/add'),
                   ),
                 ],
@@ -237,6 +259,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                if (cachedAt != null) ...[
+                  _CachedDataBanner(
+                    savedAt: cachedAt,
+                    onRetry: _refreshAll,
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 _SummaryRow(
                   onlineCount: onlineCount,
                   totalCount: devices.length,
@@ -290,9 +319,9 @@ class _SummaryRow extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$onlineCount / $totalCount online', style: textTheme.titleMedium),
+                        Text(context.l10n.onlineFraction(onlineCount, totalCount), style: textTheme.titleMedium),
                         Text(
-                          'Active devices',
+                          context.l10n.activeDevices,
                           style: textTheme.bodyMedium?.copyWith(
                             fontSize: 12,
                             color: colors.onSurface.withValues(alpha: 0.7),
@@ -322,7 +351,7 @@ class _SummaryRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Latest alert',
+                      context.l10n.latestAlert,
                       style: textTheme.bodyMedium?.copyWith(
                         fontSize: 12,
                         color: colors.primary,
@@ -331,7 +360,7 @@ class _SummaryRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      latestAlert?.message ?? 'No recent alerts',
+                      latestAlert?.message ?? context.l10n.noRecentAlerts,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodyMedium,
@@ -465,10 +494,11 @@ class _SensorGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final tiles = [
       SensorTile(
         icon: Icons.water_drop_outlined,
-        label: 'Moisture',
+        label: l10n.moisture,
         value: Formatters.number(reading.moisture),
         unit: '%',
         status: SensorThresholds.evaluateStatus('moisture', reading.moisture),
@@ -476,14 +506,14 @@ class _SensorGrid extends StatelessWidget {
       ),
       SensorTile(
         icon: Icons.science_outlined,
-        label: 'pH',
+        label: l10n.ph,
         value: Formatters.number(reading.ph),
         status: SensorThresholds.evaluateStatus('ph', reading.ph),
         onTap: onTapTile,
       ),
       SensorTile(
         icon: Icons.thermostat_outlined,
-        label: 'Temperature',
+        label: l10n.temperature,
         value: Formatters.number(reading.temp),
         unit: '°C',
         status: SensorThresholds.evaluateStatus('temp', reading.temp),
@@ -491,7 +521,7 @@ class _SensorGrid extends StatelessWidget {
       ),
       SensorTile(
         icon: Icons.air,
-        label: 'Humidity',
+        label: l10n.humidity,
         value: Formatters.number(reading.humidity),
         unit: '%',
         status: SensorThresholds.evaluateStatus('humidity', reading.humidity),
@@ -520,7 +550,7 @@ class _SensorGrid extends StatelessWidget {
       ),
       SensorTile(
         icon: Icons.battery_std,
-        label: 'Battery',
+        label: l10n.battery,
         value: Formatters.number(reading.battery),
         unit: 'V',
         status: SensorThresholds.evaluateStatus('battery', reading.battery),
@@ -563,9 +593,49 @@ class _RobotSection extends StatelessWidget {
         ),
         FilledButton(
           onPressed: () => context.push('/robot/${device.deviceId}'),
-          child: const Text('Control robot'),
+          child: Text(context.l10n.controlRobot),
         ),
       ],
+    );
+  }
+}
+
+class _CachedDataBanner extends StatelessWidget {
+  const _CachedDataBanner({
+    required this.savedAt,
+    required this.onRetry,
+  });
+
+  final DateTime savedAt;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    return Card(
+      color: colors.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off_outlined, size: 18, color: colors.onSecondaryContainer),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                l10n.offlineCachedData(Formatters.alertTime(savedAt)),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colors.onSecondaryContainer,
+                    ),
+              ),
+            ),
+            TextButton(
+              onPressed: onRetry,
+              child: Text(l10n.retry),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

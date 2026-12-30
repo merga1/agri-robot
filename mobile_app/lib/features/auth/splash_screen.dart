@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/app_logo.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -15,7 +16,7 @@ class SplashScreen extends StatelessWidget {
           children: [
             const AppLogo(size: 112),
             const SizedBox(height: 16),
-            Text('Agri Robot', style: textTheme.headlineMedium),
+            Text(context.l10n.appTitle, style: textTheme.headlineMedium),
             const SizedBox(height: 24),
             const CircularProgressIndicator(),
           ],

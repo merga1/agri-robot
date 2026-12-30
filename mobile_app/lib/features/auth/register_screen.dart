@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/app_localizations.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/app_text_field.dart';
@@ -60,6 +61,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       body: SafeArea(
@@ -75,11 +77,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   children: [
                     const AppLogo(size: 100),
                     const SizedBox(height: 16),
-                    Text('Create account', style: textTheme.headlineMedium),
+                    Text(l10n.createAccount, style: textTheme.headlineMedium),
                     const SizedBox(height: 28),
                     AppTextField(
                       controller: _nameController,
-                      label: 'Name',
+                      label: l10n.nameLabel,
                       icon: Icons.person_outline,
                       textInputAction: TextInputAction.next,
                       validator: AuthValidators.name,
@@ -88,7 +90,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(height: 16),
                     AppTextField(
                       controller: _emailController,
-                      label: 'Email',
+                      label: l10n.emailLabel,
                       icon: Icons.email_outlined,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
@@ -98,7 +100,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(height: 16),
                     AppTextField(
                       controller: _passwordController,
-                      label: 'Password',
+                      label: l10n.passwordLabel,
                       icon: Icons.lock_outline,
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.next,
@@ -112,7 +114,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(height: 16),
                     AppTextField(
                       controller: _confirmController,
-                      label: 'Confirm password',
+                      label: l10n.confirmPasswordLabel,
                       icon: Icons.lock_outline,
                       obscureText: _obscureConfirm,
                       textInputAction: TextInputAction.done,
@@ -126,14 +128,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 24),
                     PrimaryButton(
-                      label: 'Create account',
+                      label: l10n.createAccount,
                       loading: _loading,
                       onPressed: _submit,
                     ),
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: _loading ? null : () => context.go('/login'),
-                      child: const Text('Already have an account? Sign in'),
+                      child: Text(l10n.alreadyHaveAccount),
                     ),
                     const SizedBox(height: 8),
                     const ServerUrlButton(),

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/live/live_event.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/providers.dart';
 import 'models/alert_item.dart';
 import 'models/alert_rule.dart';
@@ -46,29 +48,45 @@ class AlertsController extends StateNotifier<AsyncValue<List<AlertItem>>> {
     try {
       final items = await _ref.read(apiProvider).alerts();
       items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      await _ref.read(offlineCacheProvider).saveAlerts(items);
       if (mounted) state = AsyncValue.data(items);
     } catch (e, st) {
-      if (mounted) state = AsyncValue.error(e, st);
+      if (!mounted) return;
+      if (e is ApiException && e.statusCode == 401) {
+        state = AsyncValue.error(e, st);
+        return;
+      }
+      if (state.valueOrNull != null) return;
+      final cached = await _ref.read(offlineCacheProvider).readAlerts();
+      if (cached != null && mounted) {
+        state = AsyncValue.data(cached.data);
+      } else if (mounted) {
+        state = AsyncValue.error(e, st);
+      }
     }
   }
 
   void prependLiveAlert(AlertItem alert) {
     final current = state.valueOrNull ?? const <AlertItem>[];
     if (current.any((existing) => existing.id == alert.id)) return;
-    state = AsyncValue.data([alert, ...current]);
+    final next = [alert, ...current];
+    state = AsyncValue.data(next);
+    unawaited(_ref.read(offlineCacheProvider).saveAlerts(next));
   }
 
   Future<void> acknowledge(int alertId) async {
     final previous = state.valueOrNull;
     if (previous == null) return;
 
-    state = AsyncValue.data([
+    final updated = [
       for (final item in previous)
         if (item.id == alertId) item.copyWith(acknowledged: true) else item,
-    ]);
+    ];
+    state = AsyncValue.data(updated);
 
     try {
       await _ref.read(apiProvider).ackAlert(alertId);
+      await _ref.read(offlineCacheProvider).saveAlerts(updated);
     } catch (_) {
       if (mounted) state = AsyncValue.data(previous);
       rethrow;

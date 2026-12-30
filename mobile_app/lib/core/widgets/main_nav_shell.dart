@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../l10n/app_localizations.dart';
 import '../providers.dart';
 
 class MainNavShell extends ConsumerWidget {
@@ -15,6 +16,7 @@ class MainNavShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final unackedCount = ref.watch(unreadAlertCountProvider);
     final cs = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       body: navigationShell,
@@ -27,20 +29,20 @@ class MainNavShell extends ConsumerWidget {
           );
         },
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: l10n.navHome,
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: 'Map',
+          NavigationDestination(
+            icon: const Icon(Icons.map_outlined),
+            selectedIcon: const Icon(Icons.map),
+            label: l10n.navMap,
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.schedule_outlined),
-            selectedIcon: Icon(Icons.schedule),
-            label: 'Schedules',
+          NavigationDestination(
+            icon: const Icon(Icons.schedule_outlined),
+            selectedIcon: const Icon(Icons.schedule),
+            label: l10n.navSchedules,
           ),
           NavigationDestination(
             icon: Badge(
@@ -57,7 +59,7 @@ class MainNavShell extends ConsumerWidget {
               textColor: cs.onError,
               child: const Icon(Icons.notifications),
             ),
-            label: 'Alerts',
+            label: l10n.navAlerts,
           ),
         ],
       ),

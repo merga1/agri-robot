@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/alerts/alerts_controller.dart';
 import '../features/auth/auth_controller.dart';
@@ -16,10 +17,44 @@ import 'config.dart';
 import 'geo/geo_utils.dart';
 import 'live/live_event.dart';
 import 'live/live_service.dart';
+import 'network/api_exception.dart';
 import 'push/push_service.dart';
+import 'storage/offline_cache.dart';
 import 'storage/token_storage.dart';
 
 final tokenStorageProvider = Provider<TokenStorage>((_) => const TokenStorage());
+
+final offlineCacheProvider = Provider<OfflineCache>((_) => OfflineCache());
+
+final dashboardCachedAtProvider = StateProvider<DateTime?>((_) => null);
+
+final localeProvider = StateNotifierProvider<LocaleNotifier, Locale>(
+  (ref) => LocaleNotifier(ref),
+);
+
+class LocaleNotifier extends StateNotifier<Locale> {
+  LocaleNotifier(this._ref) : super(const Locale('en')) {
+    _loadSaved();
+  }
+
+  final Ref _ref;
+
+  Future<void> _loadSaved() async {
+    try {
+      final code = await _ref.read(tokenStorageProvider).readLocaleCode();
+      if (!mounted || code == null) return;
+      if (code == 'am' || code == 'en') {
+        state = Locale(code);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> setLocale(String languageCode) async {
+    final normalized = (languageCode == 'am') ? 'am' : 'en';
+    await _ref.read(tokenStorageProvider).saveLocaleCode(normalized);
+    if (mounted) state = Locale(normalized);
+  }
+}
 
 final serverUrlProvider = StateNotifierProvider<ServerUrlNotifier, String>(
   (ref) => ServerUrlNotifier(ref),
@@ -126,18 +161,34 @@ final connectionStateProvider = StreamProvider<LiveConnectionState>((ref) async*
 final deviceLastUpdatedProvider = StateProvider.family<DateTime?, String>((ref, id) => null);
 
 final devicesProvider = FutureProvider<List<Device>>((ref) async {
-  final list = await ref.read(apiProvider).devices();
-  for (final d in list) {
-    if (d.lastSeen != null) {
-      final current = ref.read(deviceLastUpdatedProvider(d.deviceId));
-      if (current == null || d.lastSeen!.isAfter(current)) {
-        Future.microtask(() {
-          ref.read(deviceLastUpdatedProvider(d.deviceId).notifier).state = d.lastSeen;
-        });
+  try {
+    final list = await ref.read(apiProvider).devices();
+    await ref.read(offlineCacheProvider).saveDevices(list);
+    Future.microtask(() {
+      ref.read(dashboardCachedAtProvider.notifier).state = null;
+    });
+    for (final d in list) {
+      if (d.lastSeen != null) {
+        final current = ref.read(deviceLastUpdatedProvider(d.deviceId));
+        if (current == null || d.lastSeen!.isAfter(current)) {
+          Future.microtask(() {
+            ref.read(deviceLastUpdatedProvider(d.deviceId).notifier).state = d.lastSeen;
+          });
+        }
       }
     }
+    return list;
+  } catch (e) {
+    if (e is ApiException && e.statusCode == 401) rethrow;
+    final cached = await ref.read(offlineCacheProvider).readDevices();
+    if (cached != null) {
+      Future.microtask(() {
+        ref.read(dashboardCachedAtProvider.notifier).state = cached.savedAt;
+      });
+      return cached.data;
+    }
+    rethrow;
   }
-  return list;
 });
 
 final alertsProvider = alertsControllerProvider;
@@ -172,15 +223,26 @@ class LatestReadingNotifier extends StateNotifier<AsyncValue<SensorReading>> {
       if (!mounted) return;
       state = AsyncValue.data(reading);
       _ref.read(deviceLastUpdatedProvider(deviceId).notifier).state ??= DateTime.now();
+      await _ref.read(offlineCacheProvider).saveLatestReading(deviceId, reading);
     } catch (e, st) {
-      if (mounted) state = AsyncValue.error(e, st);
+      if (!mounted) return;
+      if (state.valueOrNull != null) return;
+      final cached = await _ref.read(offlineCacheProvider).readLatestReading(deviceId);
+      if (cached != null && mounted) {
+        state = AsyncValue.data(cached.data);
+        _ref.read(deviceLastUpdatedProvider(deviceId).notifier).state ??= cached.savedAt;
+      } else if (mounted) {
+        state = AsyncValue.error(e, st);
+      }
     }
   }
 
   void applyTelemetry(Map<String, dynamic> data, DateTime timestamp) {
     final base = state.valueOrNull ?? const SensorReading();
-    state = AsyncValue.data(base.mergeFromJson(data));
+    final merged = base.mergeFromJson(data);
+    state = AsyncValue.data(merged);
     _ref.read(deviceLastUpdatedProvider(deviceId).notifier).state = timestamp;
+    unawaited(_ref.read(offlineCacheProvider).saveLatestReading(deviceId, merged, now: timestamp));
   }
 }
 

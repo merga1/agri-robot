@@ -37,17 +37,20 @@ class AuthController extends StateNotifier<AuthStatus> {
     await _ref.read(pushServiceProvider).unregisterToken();
     await _ref.read(liveServiceProvider).disconnect(resetSession: true);
     await _ref.read(tokenStorageProvider).deleteToken();
+    await _ref.read(offlineCacheProvider).clearAll();
     _invalidateUserData();
     if (mounted) state = AuthStatus.unauthenticated;
   }
 
   void forceLogout() {
     _ref.read(liveServiceProvider).disconnect(resetSession: true);
+    _ref.read(offlineCacheProvider).clearAll();
     _invalidateUserData();
     if (mounted) state = AuthStatus.unauthenticated;
   }
 
   void _invalidateUserData() {
+    _ref.read(dashboardCachedAtProvider.notifier).state = null;
     _ref.invalidate(devicesProvider);
     _ref.invalidate(alertsProvider);
     _ref.invalidate(alertsControllerProvider);

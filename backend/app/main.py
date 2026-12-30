@@ -1,7 +1,9 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from .config import settings
 from .database import Base, engine
 from .routers import (
     alerts,
@@ -43,9 +45,18 @@ async def _scheduler_loop():
         except Exception:
             pass
 
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)   # use Alembic migrations in production
+    if settings.jwt_secret == "dev-secret":
+        logger.warning(
+            "JWT_SECRET is using the insecure default 'dev-secret'. "
+            "Set a strong random JWT_SECRET before deploying to production."
+        )
+    if settings.auto_create_tables:
+        Base.metadata.create_all(engine)   # Disable via AUTO_CREATE_TABLES=false and use Alembic in production
     mqtt_service.start()
     timeout_task = asyncio.create_task(_command_timeout_loop())
     lease_task = asyncio.create_task(_lease_cleanup_loop())

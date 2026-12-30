@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'core/l10n/app_localizations.dart';
 import 'core/live/live_event.dart';
 import 'core/providers.dart';
 import 'core/theme/app_theme.dart';
@@ -24,6 +26,7 @@ import 'features/robot/robot_control_screen.dart';
 import 'features/schedules/schedule_detail_screen.dart';
 import 'features/schedules/schedule_editor_screen.dart';
 import 'features/schedules/schedules_screen.dart';
+import 'features/settings/help_screen.dart';
 import 'features/settings/notification_settings_screen.dart';
 import 'features/settings/settings_screen.dart';
 
@@ -139,6 +142,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/operations', builder: (_, __) => const OperationsScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
+      GoRoute(path: '/help', builder: (_, __) => const HelpScreen()),
       GoRoute(
         path: '/settings/notifications',
         builder: (_, __) => const NotificationSettingsScreen(),
@@ -324,6 +328,14 @@ class _AgriAppState extends ConsumerState<AgriApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messengerKey,
       theme: lightTheme,
+      locale: ref.watch(localeProvider),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       routerConfig: ref.watch(routerProvider),
     );
   }

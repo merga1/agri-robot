@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/thresholds.dart';
+import '../../core/l10n/app_localizations.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
@@ -33,15 +34,16 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Alerts'),
-          bottom: const TabBar(
+          title: Text(l10n.navAlerts),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Alerts'),
-              Tab(text: 'Rules'),
+              Tab(text: l10n.navAlerts),
+              Tab(text: l10n.alertRules),
             ],
           ),
         ),

@@ -52,7 +52,9 @@ class PushRouteValidator {
         route == '/schedules' ||
         route == '/operations' ||
         route == '/fields' ||
-        route == '/missions') {
+        route == '/missions' ||
+        route == '/help' ||
+        route == '/settings') {
       return true;
     }
     return _idRoutePattern.hasMatch(route);

@@ -13,8 +13,8 @@ class Settings(BaseSettings):
     access_token_minutes: int = 60
     fcm_credentials_file: str = ""
     max_drive_speed: float = 1.0
+    auto_create_tables: bool = True
 
-    class Config:
-        env_file = ".env"
+    model_config = {"env_file": ".env"}
 
 settings = Settings()

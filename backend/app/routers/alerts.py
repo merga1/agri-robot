@@ -30,6 +30,15 @@ def list_alerts(db: Session = Depends(get_db), user=Depends(current_user)):
         .all()
     )
 
+@router.get("/alerts/unread-count")
+def unread_count(db: Session = Depends(get_db), user=Depends(current_user)):
+    count = (
+        db.query(models.Alert)
+        .filter_by(owner_id=user.id, acknowledged=False)
+        .count()
+    )
+    return {"count": count}
+
 @router.post("/alerts/{alert_id}/ack")
 def ack(alert_id: int, db: Session = Depends(get_db), user=Depends(current_user)):
     a = db.query(models.Alert).filter_by(id=alert_id, owner_id=user.id).first()
@@ -44,6 +53,23 @@ def rules(db: Session = Depends(get_db), user=Depends(current_user)):
 
 @router.post("/alert-rules", response_model=schemas.RuleOut)
 def add_rule(body: schemas.RuleIn, db: Session = Depends(get_db), user=Depends(current_user)):
+    if body.operator not in {"<", ">"}:
+        raise HTTPException(400, "operator must be '<' or '>'")
+    device = db.query(models.Device).filter_by(device_id=body.device_id, owner_id=user.id).first()
+    if not device:
+        raise HTTPException(404, "Device not found")
+    duplicate = (
+        db.query(models.AlertRule)
+        .filter_by(
+            owner_id=user.id,
+            device_id=body.device_id,
+            metric=body.metric,
+            operator=body.operator,
+        )
+        .first()
+    )
+    if duplicate:
+        raise HTTPException(400, "Alert rule already exists")
     r = models.AlertRule(**body.model_dump(), owner_id=user.id)
     db.add(r); db.commit(); db.refresh(r)
     return r

@@ -45,6 +45,19 @@ class SensorReading {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      if (moisture != null) 'moisture': moisture,
+      if (ph != null) 'ph': ph,
+      if (temp != null) 'temp': temp,
+      if (humidity != null) 'humidity': humidity,
+      if (n != null) 'n': n,
+      if (p != null) 'p': p,
+      if (k != null) 'k': k,
+      if (battery != null) 'battery': battery,
+    };
+  }
+
   double? valueFor(String metric) {
     switch (metric) {
       case 'moisture':
