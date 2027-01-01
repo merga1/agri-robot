@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import logging
 from typing import Optional
-from influxdb_client import InfluxDBClient, Point
+from influxdb_client import InfluxDBClient, Point, WritePrecision
 from influxdb_client.client.write_api import SYNCHRONOUS
 from sqlalchemy.orm import Session
 from .. import models
@@ -34,7 +34,19 @@ _write = _client.write_api(write_options=SYNCHRONOUS)
 _query = _client.query_api()
 
 
-def write_soil(device_id: str, data: dict) -> bool:
+def _apply_timestamp(p: Point, ts: Optional[float] = None) -> Point:
+    if ts is None:
+        return p
+    try:
+        val = float(ts)
+    except (TypeError, ValueError):
+        return p
+    if val <= 0:
+        return p
+    return p.time(datetime.fromtimestamp(int(val), tz=timezone.utc), WritePrecision.S)
+
+
+def write_soil(device_id: str, data: dict, ts: Optional[float] = None) -> bool:
     if not settings.influx_token:
         return False
     try:
@@ -46,6 +58,7 @@ def write_soil(device_id: str, data: dict) -> bool:
                 wrote_field = True
         if not wrote_field:
             return False
+        p = _apply_timestamp(p, ts if ts is not None else data.get("ts"))
         _write.write(bucket=settings.influx_bucket, record=p)
         return True
     except Exception as exc:
@@ -53,13 +66,14 @@ def write_soil(device_id: str, data: dict) -> bool:
         return False
 
 
-def write_crop(device_id: str, data: dict) -> bool:
+def write_crop(device_id: str, data: dict, ts: Optional[float] = None) -> bool:
     if not settings.influx_token:
         return False
     if "ndvi" not in data or data["ndvi"] is None:
         return False
     try:
         p = Point("crop").tag("device_id", device_id).field("ndvi", float(data["ndvi"]))
+        p = _apply_timestamp(p, ts if ts is not None else data.get("ts"))
         _write.write(bucket=settings.influx_bucket, record=p)
         return True
     except Exception as exc:

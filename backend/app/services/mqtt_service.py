@@ -337,7 +337,7 @@ def _on_message(c, userdata, msg):
             cleaned = sanitize_soil_telemetry(data)
             if not any(k in cleaned for k in _SOIL_BOUNDS):
                 return
-            influx_service.write_soil(device_id, cleaned)
+            influx_service.write_soil(device_id, cleaned, ts=ts)
             _save_telemetry_sample(device_id, cleaned, ts)
             alert_engine.evaluate(device_id, cleaned)
             data = cleaned
@@ -345,7 +345,7 @@ def _on_message(c, userdata, msg):
             cleaned = sanitize_crop_telemetry(data)
             if "ndvi" not in cleaned and "image_url" not in cleaned:
                 return
-            influx_service.write_crop(device_id, cleaned)
+            influx_service.write_crop(device_id, cleaned, ts=ts)
             _save_telemetry_sample(device_id, cleaned, ts)
             data = cleaned
         manager.send_to_device_owner(
