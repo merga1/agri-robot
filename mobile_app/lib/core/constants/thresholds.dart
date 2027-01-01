@@ -23,6 +23,8 @@ class SensorThresholds {
   static const double phMin = 5.5;
   static const double phMax = 7.5;
   static const double tempHigh = 35.0;
+  static const double ecHigh = 2000.0; // uS/cm (adjust to probe datasheet)
+  static const double salinityHigh = 1000.0; // mg/L (adjust to probe datasheet)
   static const double batteryLow = 3.5;
 
   static const List<MetricMeta> allMetrics = [
@@ -33,6 +35,8 @@ class SensorThresholds {
     MetricMeta(key: 'n', label: 'Nitrogen (N)', unit: 'mg/kg', minValid: 0, maxValid: 5000),
     MetricMeta(key: 'p', label: 'Phosphorus (P)', unit: 'mg/kg', minValid: 0, maxValid: 5000),
     MetricMeta(key: 'k', label: 'Potassium (K)', unit: 'mg/kg', minValid: 0, maxValid: 5000),
+    MetricMeta(key: 'ec', label: 'EC', unit: 'µS/cm', minValid: 0, maxValid: 20000),
+    MetricMeta(key: 'salinity', label: 'Salinity', unit: 'mg/L', minValid: 0, maxValid: 20000),
     MetricMeta(key: 'battery', label: 'Battery', unit: 'V', minValid: 0, maxValid: 5),
   ];
 
@@ -52,6 +56,10 @@ class SensorThresholds {
         return (value < phMin || value > phMax) ? SensorStatus.warning : SensorStatus.normal;
       case 'temp':
         return value > tempHigh ? SensorStatus.warning : SensorStatus.normal;
+      case 'ec':
+        return value > ecHigh ? SensorStatus.warning : SensorStatus.normal;
+      case 'salinity':
+        return value > salinityHigh ? SensorStatus.warning : SensorStatus.normal;
       case 'battery':
         return value < batteryLow ? SensorStatus.critical : SensorStatus.normal;
       default:

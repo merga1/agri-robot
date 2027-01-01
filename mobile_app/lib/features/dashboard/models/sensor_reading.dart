@@ -7,6 +7,8 @@ class SensorReading {
     this.n,
     this.p,
     this.k,
+    this.ec,
+    this.salinity,
     this.battery,
   });
 
@@ -17,6 +19,8 @@ class SensorReading {
   final double? n;
   final double? p;
   final double? k;
+  final double? ec;
+  final double? salinity;
   final double? battery;
 
   factory SensorReading.fromJson(Map<String, dynamic> json) {
@@ -28,6 +32,8 @@ class SensorReading {
       n: (json['n'] as num?)?.toDouble(),
       p: (json['p'] as num?)?.toDouble(),
       k: (json['k'] as num?)?.toDouble(),
+      ec: (json['ec'] as num?)?.toDouble(),
+      salinity: (json['salinity'] as num?)?.toDouble(),
       battery: (json['battery'] as num?)?.toDouble(),
     );
   }
@@ -41,6 +47,8 @@ class SensorReading {
       n: (json['n'] as num?)?.toDouble() ?? n,
       p: (json['p'] as num?)?.toDouble() ?? p,
       k: (json['k'] as num?)?.toDouble() ?? k,
+      ec: (json['ec'] as num?)?.toDouble() ?? ec,
+      salinity: (json['salinity'] as num?)?.toDouble() ?? salinity,
       battery: (json['battery'] as num?)?.toDouble() ?? battery,
     );
   }
@@ -54,6 +62,8 @@ class SensorReading {
       if (n != null) 'n': n,
       if (p != null) 'p': p,
       if (k != null) 'k': k,
+      if (ec != null) 'ec': ec,
+      if (salinity != null) 'salinity': salinity,
       if (battery != null) 'battery': battery,
     };
   }
@@ -74,6 +84,10 @@ class SensorReading {
         return p;
       case 'k':
         return k;
+      case 'ec':
+        return ec;
+      case 'salinity':
+        return salinity;
       case 'battery':
         return battery;
       default:

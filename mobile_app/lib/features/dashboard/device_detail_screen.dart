@@ -34,6 +34,8 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
     ('temp', 'Temp'),
     ('humidity', 'Humidity'),
     ('npk', 'NPK'),
+    ('ec', 'EC'),
+    ('salinity', 'Salinity'),
     ('battery', 'Battery'),
   ];
 

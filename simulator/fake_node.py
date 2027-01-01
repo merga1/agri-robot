@@ -39,6 +39,8 @@ def generate_soil_payload(
         "n": round(r.uniform(8.0, 45.0), 1),
         "p": round(r.uniform(5.0, 35.0), 1),
         "k": round(r.uniform(10.0, 60.0), 1),
+        "ec": round(r.uniform(200.0, 2200.0), 1),
+        "salinity": round(r.uniform(100.0, 1200.0), 1),
         "battery": round(r.uniform(3.5, 4.1), 2),
     }
 

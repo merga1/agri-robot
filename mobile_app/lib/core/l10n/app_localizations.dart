@@ -83,6 +83,8 @@ class AppLocalizations {
   String get nitrogen => _t('Nitrogen (N)', 'ናይትሮጅን (N)');
   String get phosphorus => _t('Phosphorus (P)', 'ፎስፈረስ (P)');
   String get potassium => _t('Potassium (K)', 'ፖታሲየም (K)');
+  String get ec => _t('EC', 'ኢሲ (EC)');
+  String get salinity => _t('Salinity', 'ጨዋማነት');
   String get battery => _t('Battery', 'ባትሪ');
 
   // Offline Cache Banner

@@ -3,7 +3,7 @@ from fake_node import DEAD_MAN_TIMEOUT_SECONDS, SimulatedRobot, generate_soil_pa
 
 def test_soil_payload_has_npk_and_expected_fields():
     payload = generate_soil_payload(now_ts=1733800000)
-    for key in ("ts", "moisture", "ph", "temp", "humidity", "n", "p", "k", "battery"):
+    for key in ("ts", "moisture", "ph", "temp", "humidity", "n", "p", "k", "ec", "salinity", "battery"):
         assert key in payload
     assert payload["ts"] == 1733800000
 

@@ -549,6 +549,22 @@ class _SensorGrid extends StatelessWidget {
         onTap: onTapTile,
       ),
       SensorTile(
+        icon: Icons.bolt,
+        label: l10n.ec,
+        value: Formatters.number(reading.ec),
+        unit: 'µS/cm',
+        status: SensorThresholds.evaluateStatus('ec', reading.ec),
+        onTap: onTapTile,
+      ),
+      SensorTile(
+        icon: Icons.waves,
+        label: l10n.salinity,
+        value: Formatters.number(reading.salinity),
+        unit: 'mg/L',
+        status: SensorThresholds.evaluateStatus('salinity', reading.salinity),
+        onTap: onTapTile,
+      ),
+      SensorTile(
         icon: Icons.battery_std,
         label: l10n.battery,
         value: Formatters.number(reading.battery),
