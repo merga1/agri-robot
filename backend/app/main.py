@@ -18,7 +18,11 @@ from .routers import (
     ws,
 )
 from .services import lease_service, mqtt_service, scheduler_service
-from .services.device_status import check_offline_robots, mark_timed_out_commands
+from .services.device_status import (
+    check_offline_robots,
+    check_offline_soil_nodes,
+    mark_timed_out_commands,
+)
 
 async def _command_timeout_loop():
     while True:
@@ -26,6 +30,7 @@ async def _command_timeout_loop():
         try:
             mark_timed_out_commands()
             check_offline_robots()
+            check_offline_soil_nodes()
         except Exception:
             pass
 

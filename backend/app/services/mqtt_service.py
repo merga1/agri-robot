@@ -1,4 +1,6 @@
 import json
+import logging
+import math
 import time
 from datetime import datetime, timedelta
 import paho.mqtt.client as mqtt
@@ -8,6 +10,7 @@ from .. import models, schemas
 from . import alert_engine, geo, influx_service, push_service, scheduler_service
 from .ws_manager import manager
 
+logger = logging.getLogger(__name__)
 client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
 ALLOWED_OPERATIONS = {"monitor", "seed", "weed", "spray"}
 _DETAILS_VALIDATORS = {
@@ -16,9 +19,70 @@ _DETAILS_VALIDATORS = {
     "weed": schemas.WeedDetailsIn,
     "spray": schemas.SprayDetailsIn,
 }
+_SOIL_BOUNDS = {
+    "moisture": (0.0, 100.0),
+    "ph": (0.0, 14.0),
+    "temp": (-40.0, 85.0),
+    "humidity": (0.0, 100.0),
+    "n": (0.0, 5000.0),
+    "p": (0.0, 5000.0),
+    "k": (0.0, 5000.0),
+    "battery": (0.0, 100.0),
+}
+
+
+def sanitize_soil_telemetry(data: dict) -> dict:
+    """Filter soil telemetry fields to physically valid finite ranges."""
+    cleaned: dict = {}
+    if "ts" in data and not isinstance(data["ts"], bool) and isinstance(data["ts"], (int, float)):
+        cleaned["ts"] = data["ts"]
+    for key, (low, high) in _SOIL_BOUNDS.items():
+        val = data.get(key)
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            continue
+        fval = float(val)
+        if math.isfinite(fval) and low <= fval <= high:
+            cleaned[key] = round(fval, 3)
+    return cleaned
+
+
+def sanitize_crop_telemetry(data: dict) -> dict:
+    """Filter crop telemetry fields (NDVI in -1..1, optional image_url)."""
+    cleaned: dict = {}
+    if "ts" in data and not isinstance(data["ts"], bool) and isinstance(data["ts"], (int, float)):
+        cleaned["ts"] = data["ts"]
+    ndvi = data.get("ndvi")
+    if not isinstance(ndvi, bool) and isinstance(ndvi, (int, float)):
+        fval = float(ndvi)
+        if math.isfinite(fval) and -1.0 <= fval <= 1.0:
+            cleaned["ndvi"] = round(fval, 4)
+    if isinstance(data.get("image_url"), str) and data["image_url"].strip():
+        cleaned["image_url"] = data["image_url"].strip()
+    return cleaned
+
+
+def _save_telemetry_sample(device_id: str, data: dict, ts_unix: int) -> None:
+    fields = {k: data[k] for k in ("moisture", "ph", "temp", "humidity", "n", "p", "k", "battery", "ndvi") if k in data}
+    if not fields:
+        return
+    db = SessionLocal()
+    try:
+        sample_ts = datetime.utcfromtimestamp(ts_unix)
+        db.add(models.TelemetrySample(device_id=device_id, ts=sample_ts, **fields))
+        cutoff = datetime.utcnow() - timedelta(days=30)
+        db.query(models.TelemetrySample).filter(
+            models.TelemetrySample.device_id == device_id,
+            models.TelemetrySample.ts < cutoff,
+        ).delete(synchronize_session=False)
+        db.commit()
+    except Exception as exc:
+        logger.debug("TelemetrySample write skipped for %s: %s", device_id, exc)
+    finally:
+        db.close()
 
 
 def _on_connect(c, userdata, flags, rc, props=None):
+    logger.info("Connected to MQTT broker %s:%s (rc=%s)", settings.mqtt_host, settings.mqtt_port, rc)
     c.subscribe(
         [
             ("agri/+/telemetry/#", 0),
@@ -27,6 +91,10 @@ def _on_connect(c, userdata, flags, rc, props=None):
             ("agri/+/operation", 0),
         ]
     )
+
+
+def _on_disconnect(c, userdata, flags, rc, props=None):
+    logger.warning("Disconnected from MQTT broker (rc=%s)", rc)
 
 def _touch_device(device_id, online=True):
     db = SessionLocal()
@@ -264,9 +332,22 @@ def _on_message(c, userdata, msg):
         )
     elif kind == "telemetry":
         _touch_device(device_id)
-        if len(parts) > 3 and parts[3] == "soil":
-            influx_service.write_soil(device_id, data)
-            alert_engine.evaluate(device_id, data)
+        subkind = parts[3] if len(parts) > 3 else ""
+        if subkind == "soil":
+            cleaned = sanitize_soil_telemetry(data)
+            if not any(k in cleaned for k in _SOIL_BOUNDS):
+                return
+            influx_service.write_soil(device_id, cleaned)
+            _save_telemetry_sample(device_id, cleaned, ts)
+            alert_engine.evaluate(device_id, cleaned)
+            data = cleaned
+        elif subkind == "crop":
+            cleaned = sanitize_crop_telemetry(data)
+            if "ndvi" not in cleaned and "image_url" not in cleaned:
+                return
+            influx_service.write_crop(device_id, cleaned)
+            _save_telemetry_sample(device_id, cleaned, ts)
+            data = cleaned
         manager.send_to_device_owner(
             device_id,
             {"type": "telemetry", "device_id": device_id, "data": data, "ts": ts},
@@ -333,7 +414,12 @@ def publish_drive(device_id: str, vx: float, wz: float, seq: int, ts: int):
 
 def start():
     client.on_connect = _on_connect
+    client.on_disconnect = _on_disconnect
     client.on_message = _on_message
+    if settings.mqtt_username:
+        client.username_pw_set(settings.mqtt_username, settings.mqtt_password)
+    if settings.mqtt_tls_ca_cert:
+        client.tls_set(ca_certs=settings.mqtt_tls_ca_cert)
     client.connect_async(settings.mqtt_host, settings.mqtt_port)
     client.loop_start()
 

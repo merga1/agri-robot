@@ -181,3 +181,19 @@ class AuditLog(Base):
     action = Column(String(50), index=True)
     details = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class TelemetrySample(Base):
+    __tablename__ = "telemetry_samples"
+    id = Column(Integer, primary_key=True)
+    device_id = Column(String(64), index=True)
+    ts = Column(DateTime, default=datetime.utcnow, index=True)
+    moisture = Column(Float, nullable=True)
+    ph = Column(Float, nullable=True)
+    temp = Column(Float, nullable=True)
+    humidity = Column(Float, nullable=True)
+    n = Column(Float, nullable=True)
+    p = Column(Float, nullable=True)
+    k = Column(Float, nullable=True)
+    battery = Column(Float, nullable=True)
+    ndvi = Column(Float, nullable=True)

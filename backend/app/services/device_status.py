@@ -3,6 +3,7 @@ import time
 from typing import Optional
 from sqlalchemy.orm import Session
 from .. import models
+from ..config import settings
 from ..database import SessionLocal
 from . import push_service
 from .ws_manager import manager
@@ -108,6 +109,54 @@ def check_offline_robots(
                     category="robot",
                 )
         return len(stale_robots)
+    finally:
+        if owns_session:
+            session.close()
+
+
+def check_offline_soil_nodes(
+    db: Optional[Session] = None,
+    now: Optional[datetime] = None,
+    offline_seconds: Optional[int] = None,
+) -> int:
+    owns_session = db is None
+    session = db or SessionLocal()
+    try:
+        current = now or datetime.utcnow()
+        timeout_sec = (
+            offline_seconds
+            if offline_seconds is not None
+            else settings.soil_node_offline_seconds
+        )
+        cutoff = current - timedelta(seconds=timeout_sec)
+        stale_nodes = (
+            session.query(models.Device)
+            .filter(
+                models.Device.kind == "soil_node",
+                models.Device.online.is_(True),
+                models.Device.last_seen.isnot(None),
+                models.Device.last_seen <= cutoff,
+            )
+            .all()
+        )
+        if not stale_nodes:
+            return 0
+
+        for node in stale_nodes:
+            node.online = False
+        session.commit()
+
+        for node in stale_nodes:
+            manager.send_to_device_owner(
+                node.device_id,
+                {
+                    "type": "status",
+                    "device_id": node.device_id,
+                    "data": {"online": False, "mode": node.mode or "idle"},
+                    "ts": int(time.time()),
+                },
+            )
+        return len(stale_nodes)
     finally:
         if owns_session:
             session.close()

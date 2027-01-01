@@ -1,0 +1,15 @@
+[Unit]
+Description=Agri Robot Raspberry Pi LoRa-to-MQTT Bridge
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/agri-robot-platform/gateway
+ExecStart=/opt/agri-robot-platform/gateway/.venv/bin/python bridge.py --env /opt/agri-robot-platform/gateway/.env
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
