@@ -1,5 +1,11 @@
 from datetime import datetime, timedelta, timezone
 import logging
+import math
+import time
+import math
+import time
+import math
+import time
 from typing import Optional
 from influxdb_client import InfluxDBClient, Point, WritePrecision
 from influxdb_client.client.write_api import SYNCHRONOUS
@@ -34,16 +40,23 @@ _write = _client.write_api(write_options=SYNCHRONOUS)
 _query = _client.query_api()
 
 
+_MAX_FUTURE_SKEW_SECONDS = 300
+
+
 def _apply_timestamp(p: Point, ts: Optional[float] = None) -> Point:
-    if ts is None:
+    if ts is None or isinstance(ts, bool):
         return p
     try:
         val = float(ts)
     except (TypeError, ValueError):
         return p
-    if val <= 0:
+    if not math.isfinite(val) or val <= 0:
         return p
-    return p.time(datetime.fromtimestamp(int(val), tz=timezone.utc), WritePrecision.S)
+    if val > 1e11:
+        val /= 1000.0
+    if val > time.time() + _MAX_FUTURE_SKEW_SECONDS:
+        return p
+    return p.time(round(val * 1000), WritePrecision.MS)
 
 
 def write_soil(device_id: str, data: dict, ts: Optional[float] = None) -> bool:
