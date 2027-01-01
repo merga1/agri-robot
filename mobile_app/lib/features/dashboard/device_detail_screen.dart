@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/thresholds.dart';
+import '../../core/l10n/app_localizations.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
@@ -104,7 +105,13 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
               children: [
                 for (final item in _metrics) ...[
                   ChoiceChip(
-                    label: Text(item.$2),
+                    label: Text(
+                      item.\$1 == 'ec'
+                          ? AppLocalizations.of(context).ec
+                          : item.\$1 == 'salinity'
+                              ? AppLocalizations.of(context).salinity
+                              : item.$2,
+                    ),
                     selected: _metric == item.$1,
                     onSelected: (_) => setState(() => _metric = item.$1),
                   ),
