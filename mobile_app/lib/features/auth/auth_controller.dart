@@ -36,7 +36,12 @@ class AuthController extends StateNotifier<AuthStatus> {
   }
 
   Future<void> logout() async {
-    await _ref.read(pushServiceProvider).unregisterToken();
+    final push = _ref.read(pushServiceProvider);
+    unawaited(
+      push.unregisterToken()
+          .timeout(const Duration(seconds: 3), onTimeout: () {})
+          .catchError((_) {}),
+    );
     await _ref.read(liveServiceProvider).disconnect(resetSession: true);
     await _ref.read(tokenStorageProvider).deleteToken();
     await _ref.read(offlineCacheServiceProvider).clearAll();
@@ -55,6 +60,9 @@ class AuthController extends StateNotifier<AuthStatus> {
     _ref.invalidate(devicesProvider);
     _ref.invalidate(devicesFreshnessProvider);
     _ref.invalidate(devicesLastUpdatedProvider);
+    _ref.invalidate(latestProvider);
+    _ref.invalidate(deviceFreshnessProvider);
+    _ref.invalidate(deviceLastUpdatedProvider);
     _ref.invalidate(robotStatusProvider);
     _ref.invalidate(alertsProvider);
     _ref.invalidate(alertsControllerProvider);

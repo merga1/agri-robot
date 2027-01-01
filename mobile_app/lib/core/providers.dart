@@ -1,3 +1,4 @@
+import 'network/api_exception.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,6 +123,11 @@ class ServerUrlNotifier extends StateNotifier<String> {
   }
 }
 
+bool _isNetworkFailure(Object error) {
+  if (error is ApiException) return error.statusCode == null;
+  return true;
+}
+
 final apiProvider = Provider<ApiClient>((ref) {
   final client = ApiClient(
     ref.read(tokenStorageProvider),
@@ -149,10 +155,26 @@ final liveServiceProvider = Provider<LiveService>((ref) {
       });
       ref.invalidate(devicesProvider);
       ref.read(alertsControllerProvider.notifier).refresh();
+      Future.microtask(() async {
+        try {
+          final devices = await ref.read(devicesProvider.future);
+          for (final d in devices) {
+            if (d.isSoilNode) {
+              ref.read(latestProvider(d.deviceId).notifier).refresh();
+            }
+          }
+        } catch (_) {}
+      });
     },
   );
   ref.listen<String>(serverUrlProvider, (_, next) {
     service.setWsBaseUrl(AppConfig.wsUrlFor(next));
+    if (ref.read(authControllerProvider) == AuthStatus.authenticated) {
+      Future.microtask(() async {
+        await service.disconnect(resetSession: true);
+        service.connect();
+      });
+    }
   });
   ref.onDispose(() {
     service.dispose();
@@ -222,11 +244,16 @@ final devicesProvider = FutureProvider<List<Device>>((ref) async {
       }
     }
     return list;
-  } catch (_) {
+  } catch (e) {
+    if (_isNetworkFailure(e)) {
+      Future.microtask(() {
+        ref.read(networkReachableProvider.notifier).state = false;
+      });
+    }
+    if (e is ApiException && (e.statusCode == 401 || e.statusCode == 403)) {
+      rethrow;
+    }
     final cached = await cache.readDevices();
-    Future.microtask(() {
-      ref.read(networkReachableProvider.notifier).state = false;
-    });
     if (cached != null) {
       Future.microtask(() {
         ref.read(devicesFreshnessProvider.notifier).state = DataFreshness.cached;
@@ -315,7 +342,18 @@ class LatestReadingNotifier extends StateNotifier<AsyncValue<SensorReading>> {
       );
     } catch (e, st) {
       if (!mounted) return;
-      _ref.read(networkReachableProvider.notifier).state = false;
+      if (_isNetworkFailure(e)) {
+        _ref.read(networkReachableProvider.notifier).state = false;
+      }
+      if (e is ApiException && (e.statusCode == 401 || e.statusCode == 403)) {
+        state = AsyncValue.error(e, st);
+        _setSyncState(
+          status: SensorSyncStatus.error,
+          freshness: DataFreshness.none,
+          errorMessage: e.toString(),
+        );
+        return;
+      }
       final cached = await cache.readSensorReading(deviceId);
       if (!mounted) return;
 
@@ -575,7 +613,13 @@ class RobotStatusNotifier extends StateNotifier<AsyncValue<RobotStatus>> {
       await cache.saveRobotStatus(deviceId, status, timestamp: updatedAt);
     } catch (e, st) {
       if (!mounted) return;
-      _ref.read(networkReachableProvider.notifier).state = false;
+      if (_isNetworkFailure(e)) {
+        _ref.read(networkReachableProvider.notifier).state = false;
+      }
+      if (e is ApiException && (e.statusCode == 401 || e.statusCode == 403)) {
+        state = AsyncValue.error(e, st);
+        return;
+      }
       final cached = await cache.readRobotStatus(deviceId);
       if (!mounted) return;
       if (cached != null) {

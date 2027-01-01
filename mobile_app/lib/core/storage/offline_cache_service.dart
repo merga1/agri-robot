@@ -55,6 +55,7 @@ class OfflineCacheService {
   static const String _robotPrefix = 'offline_cache_robot_v1_';
 
   final SharedPreferences? _prefs;
+  int _epoch = 0;
   final Map<String, CachedSensorSnapshot> _memorySensorCache = {};
   CachedDevicesSnapshot? _memoryDevicesCache;
   final Map<String, CachedRobotStatusSnapshot> _memoryRobotCache = {};
@@ -82,8 +83,10 @@ class OfflineCacheService {
       return false;
     }
 
+    final epoch = _epoch;
     final effectiveTime = (timestamp ?? DateTime.now()).toUtc();
     final existing = await readSensorReading(deviceId);
+    if (epoch != _epoch) return false;
     if (existing != null &&
         existing.reading == reading &&
         !effectiveTime.isAfter(existing.updatedAt.toUtc())) {
@@ -99,6 +102,7 @@ class OfflineCacheService {
 
     try {
       final prefs = await _getPrefs();
+      if (epoch != _epoch) return false;
       if (prefs == null) return true;
       final payload = jsonEncode({
         'device_id': deviceId,
@@ -237,6 +241,7 @@ class OfflineCacheService {
 
   /// Clears cached devices, sensors, and robot status on logout/account switch.
   Future<void> clearAll() async {
+    _epoch++;
     _memorySensorCache.clear();
     _memoryDevicesCache = null;
     _memoryRobotCache.clear();

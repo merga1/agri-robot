@@ -193,15 +193,18 @@ class _AgriAppState extends ConsumerState<AgriApp> with WidgetsBindingObserver {
       ref.read(liveServiceProvider).connect();
     }
     ref.invalidate(devicesProvider);
-    final devices = ref.read(devicesProvider).valueOrNull;
-    if (devices != null) {
-      for (final d in devices) {
-        if (d.isSoilNode) {
-          ref.read(latestProvider(d.deviceId).notifier).refresh();
-        }
-      }
-    }
     ref.read(alertsControllerProvider.notifier).refresh();
+    Future.microtask(() async {
+      try {
+        final devices = await ref.read(devicesProvider.future);
+        if (!mounted) return;
+        for (final d in devices) {
+          if (d.isSoilNode) {
+            ref.read(latestProvider(d.deviceId).notifier).refresh();
+          }
+        }
+      } catch (_) {}
+    });
   }
 
   Future<void> _maybeShowPermissionExplanation() async {
